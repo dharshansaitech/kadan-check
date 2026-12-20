@@ -14,21 +14,25 @@ function snippet(text, start, end) {
   return (s > 0 ? "…" : "") + text.slice(s, e).trim() + (e < text.length ? "…" : "");
 }
 
-// "do not share OTP" before the match, or "OTP ... do not share" inside it
-const NEG_INSIDE = /\b(do\s+not|don'?t|never|not)\b/i;
-function isNegated(text, start, matched = "") {
-  const before = text.slice(Math.max(0, start - 40), start);
-  return NEGATION.test(before) || NEG_INSIDE.test(matched) || NEGATION_TA.some((n) => text.slice(start, start + 60).includes(n));
+// A negation counts only when it directly governs the share verb:
+// "do not share OTP" (just before the match) or "OTP ... never share" (inside it).
+// "Don't worry, share OTP" is NOT a negation.
+const NEG_INSIDE = /\b(do\s+not|don'?t|never|must\s+not|should\s+not)\s+(ever\s+)?(share|send|tell|give|forward|reply)\b/i;
+function isNegated(text, start, end) {
+  const before = text.slice(Math.max(0, start - 30), start);
+  const after = text.slice(end, end + 15);
+  return NEGATION.test(before) || NEG_INSIDE.test(text.slice(start, end)) || NEGATION_TA.test(after);
 }
 
+// Check every occurrence, so one harmless warning can't hide a real request elsewhere.
 function firstMatch(text, rule) {
+  const ok = (start, end) => !(rule.id === "SECRET" && isNegated(text, start, end));
   for (const re of [...rule.en, ...rule.tl]) {
-    const m = re.exec(text);
-    if (m && !(rule.id === "SECRET" && isNegated(text, m.index, m[0]))) return { start: m.index, end: m.index + m[0].length };
+    const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+    for (const m of text.matchAll(g)) if (ok(m.index, m.index + m[0].length)) return { start: m.index, end: m.index + m[0].length };
   }
   for (const phrase of rule.ta) {
-    const i = text.indexOf(phrase);
-    if (i >= 0 && !(rule.id === "SECRET" && isNegated(text, i))) return { start: i, end: i + phrase.length };
+    for (let i = text.indexOf(phrase); i >= 0; i = text.indexOf(phrase, i + 1)) if (ok(i, i + phrase.length)) return { start: i, end: i + phrase.length };
   }
   return null;
 }
@@ -58,6 +62,10 @@ export function check(input) {
     }
   }
 
+  // text past the limit was not read, so don't call it LOW
+  const truncated = String(input ?? "").length > MAX_CHARS;
+  if (truncated) hits.push({ id: "TOO_LONG", weight: MEDIUM_AT, critical: false, evidence: `${String(input).length} characters` });
+
   const score = hits.reduce((a, h) => a + h.weight, 0);
   const level = hits.some((h) => h.critical) || score >= HIGH_AT ? "HIGH" : score >= MEDIUM_AT ? "MEDIUM" : "LOW";
   const ids = hits.map((h) => h.id);
@@ -66,7 +74,7 @@ export function check(input) {
     level,
     score,
     isLoanMessage: loan,
-    truncated: String(input ?? "").length > MAX_CHARS,
+    truncated,
     reasons: hits.map((h) => ({ ...h, title: { en: REASONS[h.id].en[0], ta: REASONS[h.id].ta[0] }, why: { en: REASONS[h.id].en[1], ta: REASONS[h.id].ta[1] } })),
     summary: LEVELS[level],
     nextSteps: nextSteps(level, ids),

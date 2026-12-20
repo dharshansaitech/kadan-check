@@ -60,3 +60,42 @@ test("every reason has English and Tamil text", () => {
   for (const x of r.reasons) assert.ok(x.title.en && x.title.ta && x.why.en && x.why.ta, x.id);
   for (const s of r.nextSteps) assert.ok(s.en && s.ta);
 });
+test("loan app asking for contacts access is flagged", () => {
+  const r = check("Your credit limit increased to 1 lakh. Allow contacts and gallery access in the app to activate.");
+  assert.ok(r.reasons.some((x) => x.id === "PERMISSIONS"));
+  assert.notEqual(r.level, "LOW");
+});
+test("contacts access outside a loan message is not flagged", () => {
+  assert.ok(!ids("WhatsApp backup needs contacts permission to sync").includes("PERMISSIONS"));
+});
+test("a 'don't worry' before an OTP request is not a safety warning", () => {
+  assert.equal(level("Loan ready. Don't worry, share OTP to get the money"), "HIGH");
+});
+test("a second OTP request after a safety line is still caught", () => {
+  assert.equal(level("Do not share OTP with strangers. For your loan, please send the OTP to agent now"), "HIGH");
+});
+test("Tamil negated OTP line is not a request", () => {
+  assert.ok(!ids("உங்கள் ஓடிபி அனுப்ப வேண்டாம்.").includes("SECRET"));
+});
+test("bank name before @ is a hidden real address", () => {
+  const r = check("Loan offer: https://hdfcbank.com@loan-help.xyz/apply");
+  assert.ok(r.reasons.some((x) => x.id === "LINK_USERINFO"));
+  assert.equal(r.level, "HIGH");
+});
+test("look-alike letters in a bank link are HIGH", () => {
+  // Cyrillic "а" in place of Latin "a"
+  assert.equal(level("Axis loan approved, login at https://\u0430xisbank.com/kyc"), "HIGH");
+});
+test("plain email address is not checked as a link", () => {
+  assert.deepEqual(check("Mail your loan papers to ravi.kumar@gmail.com").linksFound, []);
+});
+test("a bad link after many good ones is still checked", () => {
+  const good = Array.from({ length: 25 }, (_, i) => `https://www.hdfcbank.com/p${i}`).join(" ");
+  assert.ok(ids(`Loan info ${good} http://cash-now.xyz/app.apk`).includes("APK"));
+});
+test("very long message is never LOW", () => {
+  assert.notEqual(level("hello ".repeat(2000)), "LOW");
+});
+test("Tamil sentence without spaces after a full stop is not a link", () => {
+  assert.deepEqual(check("கடன் ஒப்புதல்.உடனே பணம்.ok").linksFound, []);
+});

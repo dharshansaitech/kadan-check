@@ -71,11 +71,22 @@ export const RULES = [
     weight: 2,
     en: [
       /\b(send|share|upload|whatsapp)\b.{0,30}\b(aadhaa?r|pan\s?card|pan|selfie|photo|bank\s+statement|cheque)\b/i,
-      /\ballow\b.{0,20}\b(contacts?|gallery|photos?|sms)\s+(access|permission)/i,
+    ],
+    ta: ["ஆதார் அனுப்ப", "ஆதாரை அனுப்ப", "பான் கார்டு அனுப்ப", "செல்ஃபி அனுப்ப"],
+    tl: [/\b(aadhaa?r|pan|selfie|photo)\s+(anuppunga|send\s+pannunga)/i],
+  },
+  {
+    id: "PERMISSIONS",
+    weight: 3,
+    needsLoan: true,
+    // loan apps that read contacts / photos later use them for recovery harassment
+    en: [
+      /\ballow\b.{0,30}\b(contacts?|gallery|photos?|sms|messages)\b.{0,20}\b(access|permission)/i,
+      /\b(contacts?|gallery|photos?|sms)\s+(access|permission)\b/i,
       /\b(contact\s+list|phone\s+contacts)\b/i,
     ],
-    ta: ["ஆதார் அனுப்ப", "ஆதாரை அனுப்ப", "பான் கார்டு அனுப்ப", "செல்ஃபி அனுப்ப", "தொடர்பு பட்டியல்"],
-    tl: [/\b(aadhaa?r|pan|selfie|photo)\s+(anuppunga|send\s+pannunga)/i],
+    ta: ["தொடர்பு பட்டியல்", "தொடர்புகளுக்கு அனுமதி", "கேலரி அனுமதி"],
+    tl: [/\b(contacts?|gallery)\s+(access|permission)\s+(kudunga|allow\s+pannunga)/i],
   },
   {
     id: "APK",
@@ -130,8 +141,10 @@ export const RULES = [
 ];
 
 // A SECRET match right after these words is a safety warning, not a request.
-export const NEGATION = /\b(do\s+not|don'?t|never|not\s+to|no\s+one|nobody|will\s+never)\b[^.!?\n]{0,25}$/i;
-export const NEGATION_TA = ["பகிர வேண்டாம்", "சொல்ல வேண்டாம்", "அனுப்ப வேண்டாம்", "யாருடனும்"];
+// The negation must sit right before the verb: "do not share", "never ever send".
+export const NEGATION = /\b(do\s+not|don'?t|never|not\s+to|must\s+not|should\s+not|will\s+never)\s+(ever\s+)?$/i;
+// Tamil: the negative ending comes right after the verb ("அனுப்ப வேண்டாம்").
+export const NEGATION_TA = /^\s*(வேண்டாம்|கூடாது|வேணாம்)/;
 
 // Link checks (links are only read as text, never opened).
 export const SHORTENERS = [

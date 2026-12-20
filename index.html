@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kadan Check · fake loan message checker</title>
+<meta name="description" content="Paste a loan SMS or WhatsApp message. Kadan Check finds warning signs on your phone and explains them in English and Tamil. Nothing is sent anywhere.">
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1d1d1b; --muted: #5f5d57; --line: #e3dfd6;
+    --accent: #1f5f8b; --high: #b3261e; --high-bg: #fdecea; --med: #8a5a00; --med-bg: #fff4dc;
+    --low: #2e6b3a; --low-bg: #e9f4ea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans Tamil", Roboto, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+  .tag { color: var(--muted); margin: 4px 0 0; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+  .lang button { border: 0; background: var(--card); padding: 6px 12px; font: inherit; font-size: .9rem; cursor: pointer; color: var(--muted); }
+  .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .privacy { display: flex; gap: 8px; align-items: center; margin: 16px 0; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; font-size: .9rem; color: var(--muted); }
+  .privacy svg { flex-shrink: 0; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; }
+  textarea { width: 100%; min-height: 140px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--card); resize: vertical; }
+  textarea:focus, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 1px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .primary { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer; }
+  .ghost { background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; font: inherit; cursor: pointer; color: var(--ink); }
+  .samples { margin-top: 20px; }
+  .samples p { margin: 0 0 6px; font-size: .9rem; color: var(--muted); }
+  .samples button { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; margin: 0 6px 6px 0; }
+  #result { margin-top: 24px; }
+  .verdict { border-radius: 12px; padding: 16px; border: 1px solid; }
+  .verdict.HIGH { background: var(--high-bg); border-color: var(--high); color: var(--high); }
+  .verdict.MEDIUM { background: var(--med-bg); border-color: var(--med); color: var(--med); }
+  .verdict.LOW { background: var(--low-bg); border-color: var(--low); color: var(--low); }
+  .verdict .lvl { font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .verdict h2 { margin: 2px 0 0; font-size: 1.25rem; color: var(--ink); }
+  h3 { font-size: 1rem; margin: 24px 0 8px; }
+  .reason { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 8px; }
+  .reason strong { display: block; }
+  .reason p { margin: 4px 0 0; color: var(--muted); font-size: .95rem; }
+  .reason code { display: inline-block; margin-top: 6px; background: var(--bg); padding: 2px 6px; border-radius: 4px; font-size: .85rem; word-break: break-all; }
+  ol.steps { padding-left: 20px; margin: 0; }
+  ol.steps li { margin-bottom: 6px; }
+  .note { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+  footer { margin-top: 40px; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Kadan Check</h1>
+      <p class="tag" data-i18n="tag"></p>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="ta" aria-pressed="false">தமிழ்</button>
+    </div>
+  </header>
+
+  <div class="privacy">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <span data-i18n="privacy"></span>
+  </div>
+
+  <label for="msg" data-i18n="label"></label>
+  <textarea id="msg" data-i18n-ph="placeholder"></textarea>
+  <div class="row">
+    <button class="primary" id="go" type="button" data-i18n="check"></button>
+    <button class="ghost" id="clear" type="button" data-i18n="clear"></button>
+  </div>
+
+  <div class="samples">
+    <p data-i18n="samples"></p>
+    <div id="sampleButtons"></div>
+  </div>
+
+  <section id="result" aria-live="polite"></section>
+
+  <footer data-i18n="footer"></footer>
+</main>
+
+<script type="module">
+import { check } from "./src/checker.js";
+
+const UI = {
+  en: {
+    tag: "Is this loan message fake? Paste it and check.",
+    privacy: "Checked on your phone. The message is not sent anywhere and links are never opened.",
+    label: "Paste the SMS or WhatsApp message",
+    placeholder: "e.g. Your loan of Rs 50,000 is approved. Pay processing fee Rs 999…",
+    check: "Check message", clear: "Clear",
+    samples: "Try a sample (made-up messages):",
+    signs: "Warning signs found", noSigns: "No warning signs found.",
+    steps: "What to do now", found: "Found in message:",
+    trunc: "Only the first 5,000 characters were checked.",
+    empty: "Paste a message first.",
+    footer: "Kadan Check gives a guide, not a guarantee. Sample messages are synthetic. Tamil text needs a native-speaker review. Helpline 1930 · cybercrime.gov.in",
+  },
+  ta: {
+    tag: "இந்த கடன் மெசேஜ் போலியா? ஒட்டி சரிபாருங்கள்.",
+    privacy: "உங்கள் போனிலேயே சரிபார்க்கப்படுகிறது. மெசேஜ் எங்கும் அனுப்பப்படாது; லிங்குகள் திறக்கப்படாது.",
+    label: "எஸ்எம்எஸ் அல்லது வாட்ஸ்அப் மெசேஜை இங்கே ஒட்டவும்",
+    placeholder: "எ.கா. உங்கள் ₹50,000 கடன் ஒப்புதல் ஆனது. செயலாக்க கட்டணம் ₹999…",
+    check: "சரிபார்", clear: "அழி",
+    samples: "மாதிரி மெசேஜ் (கற்பனையானவை):",
+    signs: "கண்டறிந்த எச்சரிக்கை அறிகுறிகள்", noSigns: "எச்சரிக்கை அறிகுறிகள் இல்லை.",
+    steps: "இப்போது என்ன செய்வது", found: "மெசேஜில்:",
+    trunc: "முதல் 5,000 எழுத்துகள் மட்டும் சரிபார்க்கப்பட்டன.",
+    empty: "முதலில் ஒரு மெசேஜை ஒட்டவும்.",
+    footer: "Kadan Check ஒரு வழிகாட்டி மட்டுமே, உத்தரவாதம் அல்ல. மாதிரி மெசேஜ்கள் கற்பனையானவை. உதவி எண் 1930 · cybercrime.gov.in",
+  },
+};
+const LEVEL_NAME = { en: { HIGH: "High risk", MEDIUM: "Medium risk", LOW: "Low risk" }, ta: { HIGH: "அதிக ஆபத்து", MEDIUM: "நடுத்தர ஆபத்து", LOW: "குறைந்த ஆபத்து" } };
+
+const SAMPLES = [
+  { name: { en: "Upfront fee", ta: "முன்கட்டணம்" }, text: "Congratulations! Your personal loan of Rs 2,00,000 is pre-approved. Pay processing fee Rs 1499 to get the amount credited today only." },
+  { name: { en: "Tamil · OTP", ta: "தமிழ் · ஓடிபி" }, text: "கடன் தொகை பெற உங்கள் ஓடிபியை அனுப்பவும். உடனே செய்யவும்." },
+  { name: { en: "Tanglish · fee", ta: "தங்கிலீஷ் · கட்டணம்" }, text: "Sir unga kadan ready, processing charges kattunga 1200 only, inniki mattum offer" },
+  { name: { en: "App link", ta: "ஆப் லிங்க்" }, text: "Download our loan app from this link to get money in 10 mins: http://easycredit-app.xyz/loan.apk" },
+  { name: { en: "Fake bank site", ta: "போலி வங்கி தளம்" }, text: "SBI personal loan offer. Verify your KYC at http://sbi-kyc-loan.in/verify within 2 hours or the offer expires." },
+  { name: { en: "Threat", ta: "மிரட்டல்" }, text: "Your loan payment is overdue. Pay today or we will send your photos to all your contacts and relatives." },
+  { name: { en: "Real EMI reminder", ta: "உண்மையான EMI நினைவூட்டல்" }, text: "Dear customer, EMI of Rs 6,120 for loan account XX4521 is due on 05-01-2027. Please keep sufficient balance." },
+  { name: { en: "Real OTP SMS", ta: "உண்மையான ஓடிபி" }, text: "482913 is your OTP for login. Do not share it with anyone. Bank staff will never ask for your OTP." },
+];
+
+let lang = "en";
+let last = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = UI[lang][el.dataset.i18n]));
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => (el.placeholder = UI[lang][el.dataset.i18nPh]));
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  $("sampleButtons").innerHTML = SAMPLES.map((s, i) => `<button type="button" data-i="${i}">${esc(s.name[lang])}</button>`).join("");
+  if (last) render(last);
+}
+
+function render(r) {
+  const t = UI[lang];
+  const reasons = r.reasons.length
+    ? r.reasons.map((x) => `<div class="reason"><strong>${esc(x.title[lang])}</strong><p>${esc(x.why[lang])}</p><code title="${esc(t.found)}">${esc(x.evidence)}</code></div>`).join("")
+    : `<p>${esc(t.noSigns)}</p>`;
+  $("result").innerHTML = `
+    <div class="verdict ${r.level}"><div class="lvl">${esc(LEVEL_NAME[lang][r.level])}</div><h2>${esc(r.summary[lang])}</h2></div>
+    ${r.truncated ? `<p class="note">${esc(t.trunc)}</p>` : ""}
+    <h3>${esc(t.signs)}</h3>${reasons}
+    <h3>${esc(t.steps)}</h3><ol class="steps">${r.nextSteps.map((s) => `<li>${esc(s[lang])}</li>`).join("")}</ol>`;
+}
+
+function run() {
+  const text = $("msg").value.trim();
+  if (!text) { last = null; $("result").innerHTML = `<p class="note">${esc(UI[lang].empty)}</p>`; return; }
+  last = check(text);
+  render(last);
+}
+
+$("go").addEventListener("click", run);
+$("clear").addEventListener("click", () => { $("msg").value = ""; last = null; $("result").innerHTML = ""; $("msg").focus(); });
+$("msg").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run(); });
+$("sampleButtons").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-i]");
+  if (!b) return;
+  $("msg").value = SAMPLES[b.dataset.i].text;
+  run();
+});
+document.querySelector(".lang").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-lang]");
+  if (b) { lang = b.dataset.lang; applyLang(); }
+});
+applyLang();
+</script>
+</body>
+</html>
