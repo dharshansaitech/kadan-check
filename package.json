@@ -1,0 +1,9 @@
+{
+  "name": "kadan-check",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "On-device checker for fake loan messages in English and Tamil (HACKDAY 2.0, FIN07)",
+  "scripts": { "test": "node --test", "eval": "node scripts/eval.js" },
+  "license": "MIT"
+}
