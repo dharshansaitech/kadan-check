@@ -29,7 +29,10 @@ function firstMatch(text, rule) {
   const ok = (start, end) => !(rule.id === "SECRET" && isNegated(text, start, end));
   for (const re of [...rule.en, ...rule.tl]) {
     const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
-    for (const m of text.matchAll(g)) if (ok(m.index, m.index + m[0].length)) return { start: m.index, end: m.index + m[0].length };
+    // after a negated match, retry one character later so an overlapping request is still seen
+    for (let m = g.exec(text); m; g.lastIndex = m.index + 1, m = g.exec(text)) {
+      if (ok(m.index, m.index + m[0].length)) return { start: m.index, end: m.index + m[0].length };
+    }
   }
   for (const phrase of rule.ta) {
     for (let i = text.indexOf(phrase); i >= 0; i = text.indexOf(phrase, i + 1)) if (ok(i, i + phrase.length)) return { start: i, end: i + phrase.length };

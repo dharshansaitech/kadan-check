@@ -99,3 +99,10 @@ test("very long message is never LOW", () => {
 test("Tamil sentence without spaces after a full stop is not a link", () => {
   assert.deepEqual(check("கடன் ஒப்புதல்.உடனே பணம்.ok").linksFound, []);
 });
+test("an OTP request overlapping a negated one is still caught", () => {
+  assert.equal(level("Loan ready. Never share the OTP? No, send OTP now to agent"), "HIGH");
+});
+test("a host written fully in Cyrillic is checked, not skipped", () => {
+  // "рaурal" with Cyrillic р and у
+  assert.ok(ids("Loan offer at \u0440\u0430\u0443\u0440\u0430l.com today").includes("LINK_UNICODE"));
+});

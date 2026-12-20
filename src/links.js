@@ -5,10 +5,10 @@ import { SHORTENERS, RISKY_TLDS, BRANDS } from "./rules.js";
 // Host labels may use any letters (so look-alike "аxis" in Cyrillic is caught),
 // but the last part (TLD) must be ASCII letters, so "Rs.5000" and Tamil sentences are not links.
 // userinfo ("anything@") may contain dots, so "https://hdfcbank.com@evil.xyz" is read as one link.
-const LABEL = "[\\p{L}\\p{N}\\p{M}-]{1,63}";
+const LABEL = "[\\p{L}\\p{N}\\p{M}_-]{1,63}";
 const DOT = "[.\\uFF0E\\u3002]";
 const LINK_RE = new RegExp(
-  "(?<![\\p{L}\\p{N}@.-])(?:https?:\\/\\/)?(?:[^\\s\\/@<>\"']+@)?" +
+  "(?<![\\p{L}\\p{N}\\p{M}@._-])(?:https?:\\/\\/)?(?:[^\\s\\/@<>\"']+@)?" +
     `(?:(?:${LABEL}${DOT}){1,10}[a-z]{2,24}|\\d{1,3}(?:\\.\\d{1,3}){3}(?=[:/]))` +
     "(?::\\d{1,5})?(?:\\/[^\\s<>\"']*)?",
   "giu"
@@ -27,9 +27,11 @@ export function findLinks(text) {
     // a plain email address is not a link we check
     const at = raw.indexOf("@");
     if (at >= 0 && !/^https?:/i.test(raw) && !/\//.test(raw) && !SITE_LIKE.test(raw.slice(0, at))) continue;
-    // "பணம்.ok" in a Tamil sentence: non-Latin word, no scheme, no path, no Latin letters -> not a link
+    // "பணம்.ok" in a Tamil sentence: only Tamil-script words, no scheme, no path -> not a link.
+    // Tamil can't pass for Latin letters, so this can't hide a look-alike (Cyrillic, Greek) host.
     const host = hostPart(raw);
-    if (!/^https?:/i.test(raw) && host === raw && /[^\x00-\x7f]/.test(host) && !/[a-z]/i.test(host.replace(/\.[a-z]+$/i, ""))) continue;
+    const labels = host.replace(/\.[a-z]+$/i, "");
+    if (!/^https?:/i.test(raw) && host === raw && /^[\p{Script=Tamil}\s.\uFF0E\u3002_-]+$/u.test(labels)) continue;
     const parsed = parseLink(raw);
     if (parsed) out.push({ raw, start: m.index, end: m.index + raw.length, ...parsed });
   }
