@@ -2,6 +2,8 @@
 
 **Is this loan message fake?** Paste an SMS or WhatsApp message and Kadan Check finds the warning signs, explains each one in simple English or Tamil, and tells you what to do next.
 
+**Live demo:** https://dharshansaitech.github.io/kadan-check/ (runs in your browser; nothing is sent anywhere)
+
 Built for HACKDAY 2.0, problem statement **FIN07: Regional-Language Fake-Loan Message and Link Checker (On-Device)**.
 
 - **On-device.** The check runs in your browser. The message is never sent anywhere, and links are read as text, never opened.
